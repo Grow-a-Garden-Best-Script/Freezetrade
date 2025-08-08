@@ -1,0 +1,168 @@
+--// Visual Only Freeze Trade UI (Safe)
+-- Works on any executor | Blue Theme
+
+local Players = game:GetService("Players")
+local LocalPlayer = Players.LocalPlayer
+local StarterGui = game:GetService("StarterGui")
+local TweenService = game:GetService("TweenService")
+
+-- Variables
+local autoAccept = false
+local targetUsername = ""
+
+-- ScreenGui
+local gui = Instance.new("ScreenGui")
+gui.Name = "FreezeTradeUI"
+gui.ResetOnSpawn = false
+gui.Parent = game.CoreGui
+
+-- Pages container
+local pages = Instance.new("Folder", gui)
+pages.Name = "Pages"
+
+-- Function: Switch pages
+local function switchPage(pageName)
+	for _, page in ipairs(pages:GetChildren()) do
+		page.Visible = (page.Name == pageName)
+	end
+end
+
+-- Main Page
+local mainPage = Instance.new("Frame")
+mainPage.Name = "Main"
+mainPage.Size = UDim2.new(0, 300, 0, 200)
+mainPage.Position = UDim2.new(0.5, -150, 0.5, -100)
+mainPage.BackgroundColor3 = Color3.fromRGB(0, 60, 120)
+mainPage.BackgroundTransparency = 0.2
+mainPage.Parent = pages
+
+local title = Instance.new("TextLabel", mainPage)
+title.Size = UDim2.new(1, 0, 0, 40)
+title.BackgroundTransparency = 1
+title.Text = "Freeze Trade"
+title.Font = Enum.Font.GothamBold
+title.TextSize = 24
+title.TextColor3 = Color3.fromRGB(255, 255, 255)
+
+local nameBox = Instance.new("TextBox", mainPage)
+nameBox.Size = UDim2.new(1, -20, 0, 40)
+nameBox.Position = UDim2.new(0, 10, 0, 50)
+nameBox.BackgroundColor3 = Color3.fromRGB(30, 100, 180)
+nameBox.PlaceholderText = "Enter Player Username"
+nameBox.Font = Enum.Font.GothamBold
+nameBox.TextSize = 20
+nameBox.TextColor3 = Color3.new(1, 1, 1)
+
+-- Freeze Button
+local freezeBtn = Instance.new("TextButton", mainPage)
+freezeBtn.Size = UDim2.new(0.5, -15, 0, 40)
+freezeBtn.Position = UDim2.new(0, 10, 0, 100)
+freezeBtn.BackgroundColor3 = Color3.fromRGB(50, 150, 255)
+freezeBtn.Text = "Freeze Trade"
+freezeBtn.Font = Enum.Font.GothamBold
+freezeBtn.TextSize = 18
+freezeBtn.TextColor3 = Color3.new(1, 1, 1)
+
+-- Auto Accept Toggle
+local autoBtn = Instance.new("TextButton", mainPage)
+autoBtn.Size = UDim2.new(0.5, -15, 0, 40)
+autoBtn.Position = UDim2.new(0.5, 5, 0, 100)
+autoBtn.BackgroundColor3 = Color3.fromRGB(100, 100, 100)
+autoBtn.Text = "Auto Accept: OFF"
+autoBtn.Font = Enum.Font.GothamBold
+autoBtn.TextSize = 18
+autoBtn.TextColor3 = Color3.new(1, 1, 1)
+
+autoBtn.MouseButton1Click:Connect(function()
+	autoAccept = not autoAccept
+	if autoAccept then
+		autoBtn.BackgroundColor3 = Color3.fromRGB(50, 200, 100)
+		autoBtn.Text = "Auto Accept: ON"
+	else
+		autoBtn.BackgroundColor3 = Color3.fromRGB(100, 100, 100)
+		autoBtn.Text = "Auto Accept: OFF"
+	end
+end)
+
+-- Page Switch
+local nextBtn = Instance.new("TextButton", mainPage)
+nextBtn.Size = UDim2.new(1, -20, 0, 30)
+nextBtn.Position = UDim2.new(0, 10, 0, 150)
+nextBtn.BackgroundColor3 = Color3.fromRGB(40, 90, 160)
+nextBtn.Text = "View Avatar Preview"
+nextBtn.Font = Enum.Font.GothamBold
+nextBtn.TextSize = 16
+nextBtn.TextColor3 = Color3.new(1, 1, 1)
+
+-- Avatar Page
+local avatarPage = Instance.new("Frame")
+avatarPage.Name = "Avatar"
+avatarPage.Size = mainPage.Size
+avatarPage.Position = mainPage.Position
+avatarPage.BackgroundColor3 = Color3.fromRGB(0, 60, 120)
+avatarPage.BackgroundTransparency = 0.2
+avatarPage.Parent = pages
+
+local avatarImage = Instance.new("ImageLabel", avatarPage)
+avatarImage.Size = UDim2.new(0, 100, 0, 100)
+avatarImage.Position = UDim2.new(0.5, -50, 0, 40)
+avatarImage.BackgroundTransparency = 1
+
+local backBtn = Instance.new("TextButton", avatarPage)
+backBtn.Size = UDim2.new(1, -20, 0, 30)
+backBtn.Position = UDim2.new(0, 10, 0, 150)
+backBtn.BackgroundColor3 = Color3.fromRGB(40, 90, 160)
+backBtn.Text = "Back to Main"
+backBtn.Font = Enum.Font.GothamBold
+backBtn.TextSize = 16
+backBtn.TextColor3 = Color3.new(1, 1, 1)
+
+local autoBtn2 = autoBtn:Clone()
+autoBtn2.Parent = avatarPage
+autoBtn2.Position = UDim2.new(0.25, -75, 0, 150)
+
+-- Avatar Update
+nameBox:GetPropertyChangedSignal("Text"):Connect(function()
+	targetUsername = nameBox.Text
+	if #targetUsername > 0 then
+		avatarImage.Image = "https://www.roblox.com/headshot-thumbnail/image?userId=" ..
+			Players:GetUserIdFromNameAsync(targetUsername) ..
+			"&width=420&height=420&format=png"
+	end
+end)
+
+-- Freeze Effect
+local function showFreezeEffect()
+	local overlay = Instance.new("Frame", gui)
+	overlay.Size = UDim2.new(1, 0, 1, 0)
+	overlay.BackgroundTransparency = 0.4
+	overlay.BackgroundColor3 = Color3.new(0, 0, 0)
+
+	local label = Instance.new("TextLabel", overlay)
+	label.Size = UDim2.new(1, 0, 1, 0)
+	label.BackgroundTransparency = 1
+	label.Text = "Please Wait..."
+	label.Font = Enum.Font.GothamBlack
+	label.TextSize = 48
+	label.TextColor3 = Color3.fromRGB(100, 170, 255)
+
+	-- Pulse animation
+	while wait(0.5) do
+		label.TextTransparency = label.TextTransparency == 0 and 0.3 or 0
+	end
+end
+
+freezeBtn.MouseButton1Click:Connect(function()
+	switchPage("Main")
+	mainPage.Visible = false
+	showFreezeEffect()
+	wait(180) -- 3 minutes
+	gui:Destroy()
+end)
+
+-- Page switching connections
+nextBtn.MouseButton1Click:Connect(function() switchPage("Avatar") end)
+backBtn.MouseButton1Click:Connect(function() switchPage("Main") end)
+
+-- Start on Main page
+switchPage("Main")
